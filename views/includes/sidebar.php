@@ -120,6 +120,18 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                     สมุดรายชื่อ (Directory)
                 </a>
             </li>
+        
+        <!-- ⭐⭐⭐ เมนูใหม่ที่เพิ่มเข้ามา: Dashboard แผนก ⭐⭐⭐ -->
+            <li>
+                <!-- เปลี่ยนชื่อไฟล์ department_dashboard.php ตามที่คุณสร้างไว้ได้เลยครับ -->
+                <a href="<?= BASE_URL ?>views/user/department_dashboard.php" 
+                   class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 <?= $currentPage === 'department_dashboard.php' ? 'bg-blue-50 text-blue-700 font-semibold shadow-sm border border-blue-100/50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900' ?>">
+                    <i class="ph <?= $currentPage === 'department_dashboard.php' ? 'ph-presentation-chart text-blue-600' : 'ph-presentation-chart' ?> text-xl"></i>
+                    Dashboard แผนก
+                </a>
+            </li>
+            <!-- ⭐⭐⭐ สิ้นสุดการเพิ่มเมนูใหม่ ⭐⭐⭐ -->
+        
         </ul>
         <?php endif; ?>
 
