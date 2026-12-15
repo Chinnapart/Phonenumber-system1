@@ -1,10 +1,25 @@
 <?php
-// require_once '../../core/AuthMiddleware.php';
+// ==========================================
+// User View: Department Dashboard (All Departments)
+// Path: views/user/department_dashboard.php
+// ==========================================
+
+require_once __DIR__ . '/../../config/app.php';
+require_once __DIR__ . '/../../core/AuthMiddleware.php';
+require_once __DIR__ . '/../../core/Database.php';
+
+Auth::requireLogin();
+
+// ดึงแผนกทั้งหมดจากตาราง departments (ข้อมูลชุดเดียวกับ views/admin/departments_manage.php)
+// เปลี่ยน ASC เป็น DESC ได้หากต้องการเรียงจากแผนกล่าสุดขึ้นก่อน
+$departments = Database::getAll("SELECT id, name, color_code FROM departments ORDER BY id ASC");
+
 $pageTitle = 'Dashboard แผนก';
-include '../includes/header.php';
+require_once __DIR__ . '/../includes/header.php';
 ?>
 
 <style>
+    /* จัดเรียง 5 คอลัมน์ต่อแถว (5xN ครบทุกแผนก) */
     .dept-grid-5x5 {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -52,12 +67,19 @@ include '../includes/header.php';
 </style>
 
 <div class="p-6 max-w-7xl w-full mx-auto">
+    <!-- Header Section -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-            <h1 class="text-2xl font-bold text-slate-800">Dashboard แผนก</h1>
+            <h1 class="text-2xl font-bold text-slate-800">
+                Dashboard แผนก
+                <span class="text-sm font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full ml-2">
+                    ทั้งหมด <?= count($departments) ?> แผนก
+                </span>
+            </h1>
             <p class="text-sm text-slate-500 mt-1">เลือกแผนกที่ต้องการเพื่อดูภาพรวมข้อมูลและแดชบอร์ดประจำแผนก</p>
         </div>
 
+        <!-- ช่องค้นหาแผนก -->
         <div class="relative w-full sm:w-72">
             <input type="text" id="deptSearchInput" placeholder="ค้นหาชื่อแผนก..."
                 class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition">
@@ -67,18 +89,23 @@ include '../includes/header.php';
         </div>
     </div>
 
-    <div id="deptDashboardGrid" class="dept-grid-5x5">
-        <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: #94a3b8;">
-            กำลังโหลดข้อมูลแผนก...
-        </div>
-    </div>
+    <!-- Grid แสดงครบทุกแผนก -->
+    <div id="deptDashboardGrid" class="dept-grid-5x5"></div>
 </div>
 
+</main>
+</div>
+
+<script src="<?= BASE_URL ?>assets/js/app.js"></script>
 <script>
 (function() {
+    // รับข้อมูลแผนกทั้งหมดจาก PHP โดยตรง (ครบทุกแผนกตาม departments_manage.php)
+    const allDepartments = <?= json_encode($departments, JSON_UNESCAPED_UNICODE) ?>;
+
+    // ชุดไอคอน SVG สำหรับแต่ละสายงาน
     const svgIcons = {
         robot:    `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>`,
-        truck:    `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>`,
+        truck:    `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1"/>`,
         printer:  `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>`,
         check:    `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>`,
         shield:   `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>`,
@@ -95,34 +122,33 @@ include '../includes/header.php';
         building: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>`
     };
 
-    const deptMatchers = [
-        { match: ['factory', 'automation'], svg: svgIcons.robot,    bg: '#eef2ff', color: '#4f46e5' },
-        { match: ['shipment', 'logistic'],  svg: svgIcons.truck,    bg: '#e0f2fe', color: '#0284c7' },
-        { match: ['rwp', 'warehouse', 'store'], svg: svgIcons.box,  bg: '#fef3c7', color: '#d97706' },
-        { match: ['ricoh', 'print'],        svg: svgIcons.printer,  bg: '#f3e8ff', color: '#7c3aed' },
-        { match: ['qc'],                    svg: svgIcons.check,    bg: '#ccfbf1', color: '#0d9488' },
-        { match: ['qa'],                    svg: svgIcons.shield,   bg: '#cffafe', color: '#0891b2' },
-        { match: ['planing', 'planning'],   svg: svgIcons.calendar, bg: '#dbeafe', color: '#2563eb' },
-        { match: ['production line'],       svg: svgIcons.conveyor, bg: '#ffedd5', color: '#ea580c' },
-        { match: ['production', 'pd'],      svg: svgIcons.factory,  bg: '#fef9c3', color: '#ca8a04' },
-        { match: ['ppd'],                   svg: svgIcons.chart,    bg: '#ffe4e6', color: '#e11d48' },
-        { match: ['maintenance', 'me', 'eng'], svg: svgIcons.wrench, bg: '#ffedd5', color: '#c2410c' },
-        { match: ['accounting', 'finance'], svg: svgIcons.calc,     bg: '#d1fae5', color: '#059669' },
-        { match: ['hr', 'hrd', 'admin'],    svg: svgIcons.users,    bg: '#fce7f3', color: '#db2777' },
-        { match: ['it', 'cec', 'mis'],      svg: svgIcons.laptop,   bg: '#e0e7ff', color: '#4338ca' },
-        { match: ['purchase', 'buy'],       svg: svgIcons.cart,     bg: '#ecfccb', color: '#65a30d' },
-        { match: ['sale', 'market'],        svg: svgIcons.chart,    bg: '#dbeafe', color: '#1d4ed8' }
+    // จับคู่ไอคอนตามชื่อแผนก
+    const iconMatchers = [
+        { match: ['factory', 'automation'],     svg: svgIcons.robot },
+        { match: ['shipment', 'logistic'],      svg: svgIcons.truck },
+        { match: ['rwp', 'warehouse', 'store'], svg: svgIcons.box },
+        { match: ['ricoh', 'print'],            svg: svgIcons.printer },
+        { match: ['qc'],                        svg: svgIcons.check },
+        { match: ['qa'],                        svg: svgIcons.shield },
+        { match: ['planing', 'planning'],       svg: svgIcons.calendar },
+        { match: ['production line'],           svg: svgIcons.conveyor },
+        { match: ['production', 'pd'],          svg: svgIcons.factory },
+        { match: ['ppd'],                       svg: svgIcons.chart },
+        { match: ['maintenance', 'me', 'eng'],  svg: svgIcons.wrench },
+        { match: ['accounting', 'finance'],     svg: svgIcons.calc },
+        { match: ['hr', 'hrd', 'admin'],        svg: svgIcons.users },
+        { match: ['it', 'cec', 'mis'],          svg: svgIcons.laptop },
+        { match: ['purchase', 'buy'],           svg: svgIcons.cart },
+        { match: ['sale', 'market'],            svg: svgIcons.chart }
     ];
 
-    function getDeptVisual(name) {
+    function getDeptIcon(name) {
         const lower = (name || '').toLowerCase().trim();
-        for (const item of deptMatchers) {
-            if (item.match.some(k => lower.includes(k))) return item;
+        for (const item of iconMatchers) {
+            if (item.match.some(k => lower.includes(k))) return item.svg;
         }
-        return { svg: svgIcons.building, bg: '#f1f5f9', color: '#475569' };
+        return svgIcons.building;
     }
-
-    let deptList = [];
 
     function renderGrid(list) {
         const grid = document.getElementById('deptDashboardGrid');
@@ -133,16 +159,19 @@ include '../includes/header.php';
             return;
         }
 
-        grid.innerHTML = list.slice(0, 25).map(dept => {
-            const name = dept.name || dept.department_name || 'ไม่ระบุชื่อ';
-            const visual = getDeptVisual(name);
-            const targetUrl = `dashboard.php?department_id=${encodeURIComponent(dept.id)}`;
+        // แสดงครบทุกแผนก (ไม่ตัดที่ 25) และใช้สี color_code จากหน้า departments_manage.php
+        grid.innerHTML = list.map(dept => {
+            const name = dept.name || 'ไม่ระบุชื่อ';
+            const color = dept.color_code || '#4f46e5';
+            const bgTint = color.startsWith('#') && color.length === 7 ? `${color}1A` : '#eef2ff';
+            const iconSvg = getDeptIcon(name);
+            const targetUrl = `dashboard.php?dept_id=${encodeURIComponent(dept.id)}`;
 
             return `
                 <a href="${targetUrl}" class="dept-card">
-                    <div class="dept-icon-box" style="background-color: ${visual.bg}; color: ${visual.color};">
+                    <div class="dept-icon-box" style="background-color: ${bgTint}; color: ${color};">
                         <svg width="28" height="28" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            ${visual.svg}
+                            ${iconSvg}
                         </svg>
                     </div>
                     <div style="font-weight: 600; color: #1e293b; font-size: 0.9rem; line-height: 1.3; margin-bottom: 0.25rem;">
@@ -154,41 +183,18 @@ include '../includes/header.php';
         }).join('');
     }
 
-    async function initDeptDashboard() {
-        const grid = document.getElementById('deptDashboardGrid');
-        const searchInput = document.getElementById('deptSearchInput');
-
-        if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                const keyword = e.target.value.toLowerCase();
-                const filtered = deptList.filter(d =>
-                    (d.name || d.department_name || '').toLowerCase().includes(keyword)
-                );
-                renderGrid(filtered);
-            });
-        }
-
-        try {
-            const res = await fetch('../../api/departments/read.php', { credentials: 'same-origin' });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const json = await res.json();
-            deptList = Array.isArray(json) ? json : (json.data || json.departments || []);
-            renderGrid(deptList);
-        } catch (err) {
-            console.error('โหลดข้อมูลแผนกไม่สำเร็จ:', err);
-            if (grid) {
-                grid.innerHTML = `
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #ef4444; background: #fef2f2; border-radius: 1rem;">
-                        ไม่สามารถโหลดรายชื่อแผนกได้ (${err.message})
-                    </div>`;
-            }
-        }
+    // ค้นหาแบบ Real-time
+    const searchInput = document.getElementById('deptSearchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            const keyword = e.target.value.toLowerCase();
+            const filtered = allDepartments.filter(d => (d.name || '').toLowerCase().includes(keyword));
+            renderGrid(filtered);
+        });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initDeptDashboard);
-    } else {
-        initDeptDashboard();
-    }
+    renderGrid(allDepartments);
 })();
 </script>
+</body>
+</html>
