@@ -136,7 +136,7 @@ include '../includes/header.php';
         grid.innerHTML = list.slice(0, 25).map(dept => {
             const name = dept.name || dept.department_name || 'ไม่ระบุชื่อ';
             const visual = getDeptVisual(name);
-            const targetUrl = dept.dashboard_url || `directory.php?department_id=${dept.id}`;
+            const targetUrl = `dashboard.php?department_id=${encodeURIComponent(dept.id)}`;
 
             return `
                 <a href="${targetUrl}" class="dept-card">
